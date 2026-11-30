@@ -162,7 +162,7 @@ variable "TORCHVISION_VERSION_CU130" {
 # 대조로 확인했다. 바뀐 점: missingModel 폴더가 src/platform/workflowErrors/missingModel 로 옮겨졌다(코드는 import 경로 말고 같다),
 # draft 에 lineage 가 붙고 clientId 없는 세션 포인터를 받는다 — 키 이름은 그대로다.
 variable "COMFYUI_VERSION" {
-    default = "v0.46.3"
+    default = "v0.46.4"
 }
 
 # 내장 ComfyUI-Manager(pip 패키지 comfyui_manager) 버전. Dockerfile 이 ComfyUI 와 같은 RUN 에서
@@ -186,9 +186,13 @@ variable "COMFYUI_VERSION" {
 #   - upstream 의 핀 상향 PR(Comfy-Org/ComfyUI#16410, 4.2.2→4.3)은 아직 머지되지 않았다(2026-11-06 OPEN).
 # 4.3 의존성은 4.2.2 와 같고 packaging·nh3>=0.3.7 만 더한다 — 전부 잠금에 이미 있다.
 # ComfyUI 는 Manager 버전을 검사하지 않는다(main.py 는 find_spec('comfyui_manager') 만 본다).
+# 2026-11-29 4.3 → 4.4.3: 의존성 같음. 보안 수정(모델 설치 목록 대조·Matrix 비밀번호 노출 제거 등)과 함께 **상태를 바꾸는 POST 는
+#   Content-Type: application/json 이 없으면 400** 이다(4.4.2) — 프론트는 그대로 동작하고, 스크립트로 /v2/manager/* 를 부를 때만 헤더가 필요하다.
+#   personal_cloud 동작·.git/.cnr-id 읽기·.disabled 이동은 4.3 과 같다(rc1129a dev 시험). 시작 때 registry 받기에 실패하면 끄기·갱신이 조용히
+#   건너뛰어지는 4.3 의 한계는 4.4.3 changelog 에 고친 기록이 없다.
 # 올릴 때는 이 값과 constraints/cu130.txt 의 comfyui-manager 줄을 같이 바꾸고 이미지를 다시 검증한다.
 variable "COMFYUI_MANAGER_VERSION" {
-    default = "4.3"
+    default = "4.4.3"
 }
 
 # code-server 버전. Dockerfile 이 install.sh 에 `--version` 으로 넘긴다. 예전에는 넘기지 않아 빌드하는 날의 최신

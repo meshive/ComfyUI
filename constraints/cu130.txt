@@ -116,6 +116,23 @@
 #     → 같은 날 정식 태그 base-torch2.11.0-cu130 을 rc1125a(ab31304f)로 승격했다(유저 결정). 롤백 대상은 rc1111a(332257c6)다.
 #       WSB sensenova-u1.6 세트는 같은 날 dev 에서 켰다(WSB 39fb8ae1). real 반영은 WSB real 머지 뒤다.
 #
+# 2026-11-29 ComfyUI v0.46.3 → v0.46.4 · Manager 4.3 → 4.4.3 · 노드 팩 9개 갱신: 5줄을 손으로 고쳤다 (272줄 그대로).
+#   - v0.46.4 requirements 의 `==` 차이는 workflow-templates 0.11.118 → 0.11.121 하나다. 그 판이 `==` 로 요구하는 하위 패키지 중
+#     바뀐 3개: core 0.3.411·json 0.1.146·media-assets-03 0.1.4. 나머지 6개는 같다. frontend 1.59.6·kitchen 0.2.41·aimdo 0.6.0 그대로.
+#   - comfyui-manager 4.3 → 4.4.3. Requires-Dist 는 4.3 과 같다(PyPI JSON).
+#   - 노드 팩 9개(KJNodes·WanVideoWrapper·Easy-Use·Impact-Pack·Impact-Subpack·use-everywhere·rgthree·Image-Saver·VHS)는 requirements 가
+#     바뀌지 않았다. Impact-Pack 만 SAM-2 를 requirements-sam2.txt 로 옮기고 시험용 tests/requirements.txt 를 더했다 — Dockerfile 이
+#     앞의 것은 깔고 뒤의 것은 건너뛴다(그 RUN 주석). 첫 빌드에서 뒤의 것 때문에 pytest·pluggy·iniconfig·pytest-timeout 4개가 대조에 `>` 로 나왔다.
+#   → 이 잠금으로 빌드한 base-torch2.11.0-cu130-rc1129a(amd64 sha256:1a14a00ef39c5901ef2cbb6d2cc3379ee2f904dda2ea346cf8df8355d999ed94,
+#     로컬 Docker Desktop 빌드)가 대조 272줄과 node-check(custom node 24·registry id 20/20)를 통과했다. 이미지 안 ComfyUI 는 v0.46.4 다.
+#     → 2026-11-30 dev RTX 3060 에서 정식 태그(rc1125a)와 같은 노드·같은 Z-Image 세트 자산으로 비교했다. 세트 workflow 의 API prompt 를 seed 2개
+#       (121725701057393·42)로 돌린 결과 png 가 바이트까지 같았고 시간도 같았다(콜드 17.0→16.9s, 웜 11.0→10.8s). 갱신한 팩의 노드
+#       (ImageResizeKJv2·easy imageSize·ImpactMakeImageBatch·VHS_VideoCombine·Image Saver Simple)를 실제로 실행했고 sam2 import 도 확인했다.
+#       Manager 4.4.3 은 기본 팩 끄기·켜기, registry 설치(logicutils), 끈 채 재시작(24팩 각 1회 로드·꺼짐 유지·--enable-manager 유지)이 정상이다.
+#       registry 가 flagged 로 표시한 판(예: 2026-11-17 Inspire 1.24.0)은 비-loopback 리스너라 설치가 막힌다 — 4.3 부터의 보안 동작이다.
+#       dev RTX 5090 에서 rc1125a 로 LTX 2.5 T2V·I2V 를 한 번씩 돌린 뒤 그 노드 GPU 가 버스에서 빠져(하드웨어) rc1129a 의 LTX 비교는 못 했다.
+#     → 2026-11-30 정식 태그 base-torch2.11.0-cu130 을 rc1129a(index 96fda45b, amd64 1a14a00e)로 승격했다(유저 결정). 롤백 대상은 rc1125a(ab31304f)다.
+#
 # Dockerfile 이 쓰는 방식:
 #   - `@` 가 있는 줄(직접 URL)과 주석을 뺀 나머지를 /pip-constraints.txt 로 만들어 PIP_CONSTRAINT 로
 #     넘긴다. 직접 URL 을 constraint 로 주면, 요구하는 쪽 URL 모양이 다를 때 pip 가 ResolutionImpossible
@@ -180,18 +197,18 @@ comfy-aimdo==0.6.0
 comfy-angle==0.1.1
 comfy-kitchen==0.2.41
 comfyui-embedded-docs==0.5.17
-comfyui-manager==4.3
-comfyui-workflow-templates-core==0.3.408
-comfyui-workflow-templates-json==0.1.143
+comfyui-manager==4.4.3
+comfyui-workflow-templates-core==0.3.411
+comfyui-workflow-templates-json==0.1.146
 comfyui-workflow-templates-media-api==0.3.84
 comfyui-workflow-templates-media-assets-01==0.1.48
 comfyui-workflow-templates-media-assets-02==0.1.36
-comfyui-workflow-templates-media-assets-03==0.1.2
+comfyui-workflow-templates-media-assets-03==0.1.4
 comfyui-workflow-templates-media-image==0.3.160
 comfyui-workflow-templates-media-other==0.3.229
 comfyui-workflow-templates-media-video==0.3.101
 comfyui_frontend_package==1.59.6
-comfyui_workflow_templates==0.11.118
+comfyui_workflow_templates==0.11.121
 comm==0.2.3
 contourpy==1.4.0
 cryptography==50.0.1

@@ -213,9 +213,9 @@ ARG COMFYUI_VERSION=v0.37.4
 # ComfyUI-Manager 는 ComfyUI 내장 Manager(pip 패키지 comfyui_manager)를 같은 RUN 에서 깐다. 켜는 것은 실행 인자
 # `--enable-manager` 다 (post_start.sh·compat shim·아래 node-check) — 프론트는 system_stats 의 argv 에 그 원소가
 # 정확히 있어야 Manager 메뉴를 보여 준다.
-#   - 버전은 docker-bake.hcl 의 COMFYUI_MANAGER_VERSION 으로 고정한다 (4.2.2 가 아니라 4.3 인 이유도 그쪽 주석).
-#   - ComfyUI 의 manager_requirements.txt 는 쓰지 않는다. v0.46.3(v0.44.0 부터 같다)은 그 파일에서 comfyui_manager==4.2.2 를
-#     고정하므로, 그 파일을 깔면 잠금(comfyui-manager==4.3)·이 값과 충돌해 pip 해석이 실패한다.
+#   - 버전은 docker-bake.hcl 의 COMFYUI_MANAGER_VERSION 으로 고정한다 (4.2.2 가 아니라 4.3 이상인 이유도 그쪽 주석).
+#   - ComfyUI 의 manager_requirements.txt 는 쓰지 않는다. v0.46.4(v0.44.0 부터 같다)는 그 파일에서 comfyui_manager==4.2.2 를
+#     고정하므로, 그 파일을 깔면 잠금(comfyui-manager==4.4.3)·이 값과 충돌해 pip 해석이 실패한다.
 #   - 잠금을 켠 RUN 이라 이 값과 constraints/cu130.txt 의 comfyui-manager 줄이 다르면 pip 해석이 실패한다 — 올릴 때 둘을
 #     같이 바꾼다.
 #   - 기본값을 두지 않는다 (code-server 와 같은 `:?` 가드). 비면 `comfyui_manager==` 가 되어 이상한 오류로 죽는다.
@@ -285,6 +285,11 @@ RUN if [ -z "$SKIP_CUSTOM_NODES" ]; then \
 #     건너뛴다. 독립 GUI 앱용 목록이고 `Pillow~=10.3.0` 이 cp313 휠이 없어 소스 빌드가 실패한다 — 예전
 #     빌드도 매번 여기서 조용히 실패했고 그 파일에서는 아무것도 깔리지 않았다. 노드 자체는 이미지의 Pillow
 #     로 로드된다 (2026-09-23 노드 로드 검사).
+#   - ComfyUI-Impact-Pack 의 requirements-sam2.txt 도 깐다. 2026-11-19 Impact-Pack(#1295)이 SAM-2(git+sam2)를
+#     requirements.txt 에서 이 파일로 옮겼고 install.py 는 이 파일을 부르지 않는다. 안 깔면 SAM-2 노드가 실행 때 실패하고
+#     잠금의 SAM-2 줄이 빌드 마지막 대조에 `<` 로 나온다. 그 팩의 그 파일만 집고 다른 팩의 requirements-*.txt 는 그대로 둔다.
+#   - ComfyUI-Impact-Pack 의 tests/requirements.txt 는 건너뛴다. 같은 시기 Impact-Pack 이 추가한 시험 전용 목록(pytest·
+#     pytest-timeout)이다. 깔면 pytest·pluggy·iniconfig·pytest-timeout 4개가 잠금에 없는 줄로 빌드 마지막 대조에 `>` 로 나온다(2026-11-29).
 RUN if [ -z "$SKIP_CUSTOM_NODES" ]; then \
         export PIP_CONSTRAINT=/pip-constraints.txt; \
         failed=""; \
@@ -292,10 +297,12 @@ RUN if [ -z "$SKIP_CUSTOM_NODES" ]; then \
             case "$req" in \
                 */comfyui-prompt-reader-node/stable_diffusion_prompt_reader/requirements.txt) \
                     echo "[build] skip $req (standalone app requirements)"; continue ;; \
+                */ComfyUI-Impact-Pack/tests/requirements.txt) \
+                    echo "[build] skip $req (test-only requirements)"; continue ;; \
             esac; \
             echo "[build] pip install -r $req"; \
             pip install --no-cache-dir --constraint /pytorch-constraints.txt -r "$req" || failed="$failed $req"; \
-        done < <(find /opt/ComfyUI/custom_nodes -name requirements.txt -print0); \
+        done < <(find /opt/ComfyUI/custom_nodes \( -name requirements.txt -o -path '*/ComfyUI-Impact-Pack/requirements-sam2.txt' \) -print0); \
         if [ -n "$failed" ]; then echo "[build] requirements install failed:$failed" >&2; exit 1; fi; \
         # onnxruntime-gpu 파일이 남게 다시 깐다. WanVideoWrapper 의 fantasyportrait/ 가 onnxruntime-gpu 를,
         # lynx/ 의 insightface 가 CPU onnxruntime 을 깔고 둘이 같은 onnxruntime/ 폴더를 쓴다. 그런데 두
@@ -540,12 +547,12 @@ ENV PRESET_DOWNLOAD=${DEFAULT_PRESET_DOWNLOAD}
 # compat shim 이나 유저가 직접 띄운 ComfyUI 도 같이 덮인다. 값은 1·true·yes 를 받는다.
 ENV COMFYUI_DISABLE_PRODUCT_TIPS=1
 # 유저가 Manager 로 ComfyUI 를 업데이트하면 내장 Manager 가 ComfyUI 의 manager_requirements.txt 를 다시 깐다
-# (comfyui_manager 4.3 glob/manager_core.py install_manager_requirements). v0.46.3 의 그 파일은 comfyui_manager==4.2.2 라
+# (comfyui_manager 4.3·4.4.3 glob/manager_core.py install_manager_requirements). v0.46.4 의 그 파일은 comfyui_manager==4.2.2 라
 # 그대로 두면 Manager 가 보안 수정이 빠진 4.2.2 로 내려간다(그 판은 network_mode=personal_cloud 가 아니면 노드 설치를 전부
 # 막는다 — docker-bake.hcl 의 COMFYUI_MANAGER_VERSION 주석). 이 변수가 1·true·yes 면 그 재설치만 건너뛴다.
 # 버전과 상관없이 건너뛰므로, 앞으로 ComfyUI 업데이트가 요구하는 Manager 상향도 건너뛴다(그때는 이미지 재빌드로 올린다 —
 # docker-bake.hcl 의 COMFYUI_MANAGER_VERSION).
-# 4.3 의 새 UI 경로만 이 변수를 보고, 레거시 UI(--enable-manager-legacy-ui) 경로의 같은 함수는 무시한다.
+# 4.3·4.4.3 의 새 UI 경로만 이 변수를 보고, 레거시 UI(--enable-manager-legacy-ui) 경로의 같은 함수는 무시한다.
 ENV COMFYUI_MANAGER_SKIP_MANAGER_REQUIREMENTS=1
 
 # Set entrypoint to the start script
